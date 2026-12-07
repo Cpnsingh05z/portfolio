@@ -56,14 +56,27 @@ function getTransporter() {
   return cachedTransporter;
 }
 
+function getResendConfig() {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const from = (process.env.RESEND_FROM || 'Portfolio Contact <onboarding@resend.dev>').trim();
+  return apiKey ? { apiKey, from } : null;
+}
+
 function isEmailTransportReady() {
   return emailTransportReady;
 }
 
 async function verifyEmailTransport() {
+  const resend = getResendConfig();
+  if (resend) {
+    emailTransportReady = true;
+    console.log('✅ Resend HTTPS email transport configured');
+    return true;
+  }
+
   const transporter = getTransporter();
   if (!transporter) {
-    console.warn('⚠️  Gmail credentials not set (GMAIL_USER / GMAIL_APP_PASSWORD)');
+    console.warn('⚠️  Email credentials not set (RESEND_API_KEY or GMAIL_USER / GMAIL_APP_PASSWORD)');
     return false;
   }
   try {
@@ -78,15 +91,44 @@ async function verifyEmailTransport() {
   }
 }
 
-async function sendAllNotifications({ name, email, subject, message }) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn('⚠️  Gmail credentials not set');
-    return false;
+async function sendViaResend({ apiKey, from, to, replyTo, subject, html }) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      reply_to: replyTo,
+      subject,
+      html,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    const err = new Error(`Resend API error (${res.status}): ${errText}`);
+    err.status = res.status;
+    throw err;
   }
 
+  emailTransportReady = true;
+  console.log('✅ Resend email notification sent to', to);
+  return true;
+}
+
+async function sendAllNotifications({ name, email, subject, message }) {
+  const resend = getResendConfig();
   const fromUser = (process.env.GMAIL_USER || '').trim();
   const notifyTo = (process.env.NOTIFY_EMAIL || fromUser).trim();
+
+  if (!notifyTo) {
+    console.warn('⚠️  NOTIFY_EMAIL not set');
+    emailTransportReady = false;
+    return false;
+  }
 
   const { date, time } = formatDateTime(new Date());
   const safeName = escapeHtml(name);
@@ -164,12 +206,37 @@ async function sendAllNotifications({ name, email, subject, message }) {
 </body>
 </html>`;
 
+  const mailSubject = `📬 New Contact Form Message - Portfolio | ${cleanHeaderSubject}`;
+
+  if (resend) {
+    try {
+      return await sendViaResend({
+        apiKey: resend.apiKey,
+        from: resend.from,
+        to: notifyTo,
+        replyTo: email,
+        subject: mailSubject,
+        html,
+      });
+    } catch (err) {
+      emailTransportReady = false;
+      throw err;
+    }
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.warn('⚠️  Email credentials not set');
+    emailTransportReady = false;
+    return false;
+  }
+
   try {
     await transporter.sendMail({
       from: `"Portfolio Contact" <${fromUser}>`,
       to: notifyTo,
       replyTo: email,
-      subject: `📬 New Contact Form Message - Portfolio | ${cleanHeaderSubject}`,
+      subject: mailSubject,
       html,
     });
     emailTransportReady = true;

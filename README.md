@@ -73,4 +73,4 @@ npm run dev
 
 ### Backend (Render)
 1. Deploy `server/` as a Node Web Service (`render.yaml` included)
-2. Set environment variables: `MONGODB_URI`, `CLIENT_URL`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_EMAIL`, `NODE_ENV=production`
+2. Set environment variables: `MONGODB_URI`, `CLIENT_URL`, `NOTIFY_EMAIL`, `RESEND_API_KEY` (recommended on Render), `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NODE_ENV=production`
