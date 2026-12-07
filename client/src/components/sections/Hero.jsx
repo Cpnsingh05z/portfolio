@@ -19,7 +19,7 @@ const fadeUp = (delay = 0) => ({
   transition: { duration: 0.7, delay, ease: 'easeOut' },
 });
 
-export default function Hero({ ready = true }) {
+export default function Hero() {
   const navigate = useNavigate();
   const [typedCount, setTypedCount] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -29,7 +29,6 @@ export default function Hero({ ready = true }) {
   });
 
   useEffect(() => {
-    if (!ready) return;
     if (typedCount >= TOTAL_TYPE_CHARS) return;
 
     const delay = typedCount === 0 ? 120 : typedCount === LINE1_FULL_LEN ? 220 : 42;
@@ -38,7 +37,7 @@ export default function Hero({ ready = true }) {
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [ready, typedCount]);
+  }, [typedCount]);
 
   const prefixText = LINE1_PREFIX.slice(0, Math.min(typedCount, LINE1_PREFIX.length));
   const nameText =

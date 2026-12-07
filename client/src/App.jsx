@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 import Navbar from './components/Navbar';
-import IntroSequence3D from './components/3d/IntroSequence3D';
 import HexPortfolioMap from './components/sections/HexPortfolioMap';
 import Hero from './components/sections/Hero';
 import About from './components/sections/About';
@@ -15,7 +14,7 @@ import Footer from './components/Footer';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import { scrollToSectionId } from './utils/navigation';
 
-function HomePage({ introDone }) {
+function HomePage() {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -35,7 +34,7 @@ function HomePage({ introDone }) {
 
   return (
     <main>
-      <Hero ready={introDone} />
+      <Hero />
       <About />
       <Skills />
       <Education />
@@ -89,24 +88,12 @@ function BackToTopButton() {
 }
 
 export default function App() {
-  const location = useLocation();
-  const [introDone, setIntroDone] = useState(() => {
-    if (location.pathname !== '/') return true;
-    try {
-      return sessionStorage.getItem('portfolio_intro_seen') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const handleIntroComplete = useCallback(() => setIntroDone(true), []);
-
   return (
     <div className="relative min-h-screen bg-[#070709] flex flex-col">
-      {!introDone && <IntroSequence3D onComplete={handleIntroComplete} />}
       <Navbar />
       <div className="relative z-10 flex-1">
         <Routes>
-          <Route path="/" element={<HomePage introDone={introDone} />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:slug" element={<ProjectDetailPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
